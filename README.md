@@ -23,4 +23,6 @@ python3 -m http.server
 node --test
 ```
 
+CSS나 JS를 고친 뒤에는 `node tools/stamp.js`를 실행합니다. 주소에 내용 해시를 붙여 방문자의 브라우저에 옛 파일이 섞이지 않게 합니다.
+
 `main`에 푸시하면 배포됩니다. 숫자 글꼴 Bodoni Moda는 SIL Open Font License를 따릅니다(`assets/bodoni-moda-LICENSE.txt`).

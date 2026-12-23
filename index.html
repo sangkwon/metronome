@@ -8,8 +8,17 @@
   <title>메트로놈</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/bodoni-moda-600.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css">
-  <script type="module" src="js/app.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=c192d51d">
+  <script type="importmap">
+    {
+      "imports": {
+        "./js/clicks.js": "./js/clicks.js?v=05fa0c4b",
+        "./js/engine.js": "./js/engine.js?v=a05c6ec2",
+        "./js/tempo.js": "./js/tempo.js?v=d13a85ee"
+      }
+    }
+  </script>
+  <script type="module" src="js/app.js?v=778af94e"></script>
 </head>
 <body>
   <h1 class="visually-hidden">메트로놈</h1>
@@ -78,17 +87,16 @@
           <circle cx="200" cy="369" r="9" fill="url(#brass)" stroke="#5b3f12"/>
         </svg>
       </div>
-      <div class="base">
-        <ol class="beats" id="beats" aria-hidden="true"></ol>
-        <div class="transport">
-          <button type="button" id="play" class="play">시작</button>
-          <button type="button" id="stop" class="stop" disabled>정지</button>
-        </div>
-        <p class="error" id="error" role="alert" hidden></p>
-      </div>
+      <ol class="beats" id="beats" aria-hidden="true"></ol>
     </div>
 
     <div class="panel">
+      <div class="transport">
+        <button type="button" id="play" class="play">시작</button>
+        <button type="button" id="stop" class="stop" disabled>정지</button>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+
       <section class="readout">
         <div class="tempo">
           <label class="caption" for="bpm">
@@ -110,12 +118,11 @@
       <div class="tempo-inputs">
         <input id="bpm-slider" type="range" aria-label="BPM 슬라이더">
         <select id="mark" aria-label="템포 기호"></select>
+        <button type="button" id="tap" class="tap">
+          <strong>탭</strong> <span id="tap-hint">톡톡 치세요</span>
+        </button>
         <span id="bpm-range" class="visually-hidden"></span>
       </div>
-
-      <button type="button" id="tap" class="tap">
-        <strong>탭</strong> <span id="tap-hint">원하는 빠르기로 톡톡 치세요</span>
-      </button>
 
       <fieldset class="meters" id="meters">
         <legend class="caption">박자</legend>
