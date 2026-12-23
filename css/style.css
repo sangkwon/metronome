@@ -68,7 +68,7 @@ button { touch-action: manipulation; cursor: pointer; }
   align-self: center;
   width: min(74%, 38dvh);
   aspect-ratio: 400 / 440;
-  margin-top: 10px;
+  margin-top: calc(10px + env(safe-area-inset-top));
 }
 
 .body {
@@ -288,6 +288,19 @@ input[type='range']::-moz-range-thumb {
 
 .volume { display: grid; grid-template-columns: auto 1fr 40px; align-items: center; gap: 12px; }
 .volume output { text-align: right; font-variant-numeric: tabular-nums; }
+
+.install {
+  align-self: center;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--ivory-dim);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.install-guide { margin: 0; text-align: center; text-wrap: balance; word-break: keep-all; }
 
 .error { margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--ivory); color: #7c1d0b; }
 
