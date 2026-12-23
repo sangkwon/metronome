@@ -1,0 +1,13 @@
+{
+  "name": "metronome",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node e2e/server.js",
+    "stamp": "node tools/stamp.js",
+    "test": "node --test && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
