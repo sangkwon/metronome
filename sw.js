@@ -1,6 +1,6 @@
 // 설치한 앱이 인터넷 없이도 열리도록 파일을 저장해 둔다.
 // VERSION과 ?v= 값은 node tools/stamp.js가 채운다.
-const VERSION = 'a7ddfa87';
+const VERSION = 'eb7d55a9';
 const CACHE_PREFIX = 'metronome-'; // 같은 도메인의 다른 앱이 만든 캐시는 건드리지 않는다
 const CACHE = CACHE_PREFIX + VERSION;
 const PAGE_TIMEOUT_MS = 3000;
@@ -16,11 +16,11 @@ const FILES = [
   'js/tempo.js?v=d13a85ee',
   'js/timer-worker.js',
   'assets/bodoni-moda-600.woff2',
-  'assets/icon-180.png',
-  'assets/icon-192.png',
-  'assets/icon-512.png',
-  'assets/icon-maskable-512.png',
-  'assets/icon.svg',
+  'assets/logo-apple-180.png',
+  'assets/logo-192.png',
+  'assets/logo-512.png',
+  'assets/logo-maskable-512.png',
+  'assets/logo.svg',
   'assets/wood-body.jpg',
   'assets/wood-panel.jpg',
 ];
