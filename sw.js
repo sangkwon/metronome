@@ -1,6 +1,6 @@
 // 설치한 앱이 인터넷 없이도 열리도록 파일을 저장해 둔다.
 // VERSION과 ?v= 값은 node tools/stamp.js가 채운다.
-const VERSION = '7d99c071';
+const VERSION = 'a7ddfa87';
 const CACHE_PREFIX = 'metronome-'; // 같은 도메인의 다른 앱이 만든 캐시는 건드리지 않는다
 const CACHE = CACHE_PREFIX + VERSION;
 const PAGE_TIMEOUT_MS = 3000;
@@ -9,7 +9,7 @@ const FILES = [
   './',
   'manifest.webmanifest',
   'css/style.css?v=33576b74',
-  'js/app.js?v=778af94e',
+  'js/app.js?v=5777f1fa',
   'js/clicks.js?v=05fa0c4b',
   'js/engine.js?v=a05c6ec2',
   'js/install.js?v=5f179216',

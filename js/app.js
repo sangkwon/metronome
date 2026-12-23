@@ -68,6 +68,8 @@ function buildScale() {
   }).join('');
 }
 
+let markPickedByPointer = false;
+
 $('bpm-slider').min = MIN_BPM;
 $('bpm-slider').max = MAX_BPM;
 $('bpm-range').textContent = `${MIN_BPM}부터 ${MAX_BPM}까지`;
@@ -78,7 +80,11 @@ $('mark').innerHTML = TEMPO_MARKS
 $('bpm-slider').addEventListener('input', (event) => setBpm(event.target.valueAsNumber));
 $('mark').addEventListener('change', (event) => {
   setBpm(TEMPO_MARKS.find((mark) => mark.name === event.target.value).bpm);
+  // 마우스로 고른 뒤에는 화살표 키가 기호 목록이 아니라 BPM을 움직이게 한다.
+  if (markPickedByPointer) event.target.blur();
 });
+$('mark').addEventListener('pointerdown', () => { markPickedByPointer = true; });
+$('mark').addEventListener('keydown', () => { markPickedByPointer = false; });
 $('slower').addEventListener('click', () => setBpm(settings.bpm - 1));
 $('faster').addEventListener('click', () => setBpm(settings.bpm + 1));
 
@@ -93,13 +99,7 @@ $('bpm').addEventListener('change', (event) => {
   setBpm(Number(event.target.value) || settings.bpm);
 });
 $('bpm').addEventListener('keydown', (event) => {
-  if (event.isComposing) return;
-  if (event.key === 'Enter') event.target.blur();
-  const step = { ArrowUp: 1, ArrowDown: -1 }[event.key];
-  if (step) {
-    event.preventDefault();
-    setBpm(settings.bpm + step);
-  }
+  if (event.key === 'Enter' && !event.isComposing) event.target.blur();
 });
 
 /* 탭 */
@@ -193,7 +193,17 @@ $('play').addEventListener('click', togglePlay);
 $('stop').addEventListener('click', () => metronome.stop());
 
 document.addEventListener('keydown', (event) => {
-  if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+
+  // 누르고 있으면 계속 바뀐다. 볼륨과 박자에 포커스가 있어도 위아래는 BPM, 좌우는 그 항목을 움직인다.
+  const step = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+  if (step && !event.target.closest('select')) {
+    event.preventDefault();
+    setBpm(settings.bpm + step);
+    return;
+  }
+
+  if (event.repeat) return;
   if (event.code === 'Space' && !event.target.closest('button, select')) {
     event.preventDefault();
     togglePlay();
