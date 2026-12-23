@@ -89,24 +89,28 @@ button { touch-action: manipulation; cursor: pointer; }
   will-change: transform;
 }
 
-.beats, .panel {
+.base, .panel {
   background: #51230f url('../assets/wood-panel.jpg') center / 512px;
 }
 
-/* 받침: 현재 박을 보여 주는 자리 */
+/* 받침: 현재 박과 시작·정지 버튼. 연습 중에 가장 자주 보고 누르는 곳이다. */
+
+.base {
+  position: relative;
+  padding: 10px 18px 16px;
+  border-radius: 8px 8px 0 0;
+  box-shadow: inset 0 2px 0 rgb(255 214 160 / .35), inset 0 -10px 14px rgb(20 7 3 / .4);
+}
 
 .beats {
-  position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 10px;
-  min-height: 64px;
-  margin: 0;
-  padding: 8px 12px;
+  min-height: 48px;
+  margin: 0 -6px 12px;
+  padding: 0;
   list-style: none;
-  border-radius: 8px 8px 0 0;
-  box-shadow: inset 0 2px 0 rgb(255 214 160 / .35), inset 0 -10px 14px rgb(20 7 3 / .4);
 }
 
 .beats li {
@@ -289,7 +293,7 @@ input[type='range']::-moz-range-thumb {
 .volume { display: grid; grid-template-columns: auto 1fr 40px; align-items: center; gap: 12px; }
 .volume output { text-align: right; font-variant-numeric: tabular-nums; }
 
-.error { margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--ivory); color: #7c1d0b; }
+.error { margin: 12px 0 0; padding: 10px 12px; border-radius: 6px; background: var(--ivory); color: #7c1d0b; }
 
 @media (min-width: 820px) {
   .instrument {
@@ -304,7 +308,13 @@ input[type='range']::-moz-range-thumb {
   }
 
   .stand { width: min(480px, 48vw); }
-  .metronome { width: min(86%, 72dvh); margin-top: 0; }
-  .beats { min-height: 76px; border-radius: 8px; box-shadow: inset 0 2px 0 rgb(255 214 160 / .35), inset 0 -10px 14px rgb(20 7 3 / .4), 14px 10px 18px rgb(50 45 30 / .35); }
+  .metronome { width: min(86%, 62dvh); margin-top: 0; }
+  .base { padding: 14px 24px 20px; border-radius: 10px; box-shadow: inset 0 2px 0 rgb(255 214 160 / .35), inset 0 -10px 14px rgb(20 7 3 / .4), 14px 10px 18px rgb(50 45 30 / .35); }
   .panel { flex: 0 0 440px; gap: 18px; padding: 24px; border-radius: 10px; box-shadow: inset 0 2px 0 rgb(255 214 160 / .35), 14px 10px 18px rgb(50 45 30 / .35); }
+}
+
+/* 가로로 눕힌 휴대폰: 메트로놈과 시작 버튼이 스크롤 없이 함께 보이게 한다. */
+@media (min-width: 820px) and (max-height: 480px) {
+  .instrument { align-items: flex-start; padding-block: 12px; }
+  .metronome { width: min(86%, 44dvh); }
 }

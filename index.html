@@ -78,7 +78,14 @@
           <circle cx="200" cy="369" r="9" fill="url(#brass)" stroke="#5b3f12"/>
         </svg>
       </div>
-      <ol class="beats" id="beats" aria-hidden="true"></ol>
+      <div class="base">
+        <ol class="beats" id="beats" aria-hidden="true"></ol>
+        <div class="transport">
+          <button type="button" id="play" class="play">시작</button>
+          <button type="button" id="stop" class="stop" disabled>정지</button>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
+      </div>
     </div>
 
     <div class="panel">
@@ -106,11 +113,6 @@
         <span id="bpm-range" class="visually-hidden"></span>
       </div>
 
-      <div class="transport">
-        <button type="button" id="play" class="play">시작</button>
-        <button type="button" id="stop" class="stop" disabled>정지</button>
-      </div>
-
       <button type="button" id="tap" class="tap">
         <strong>탭</strong> <span id="tap-hint">원하는 빠르기로 톡톡 치세요</span>
       </button>
@@ -124,7 +126,6 @@
         <input id="volume" type="range" min="0" max="100" step="1">
         <output id="volume-value" for="volume"></output>
       </label>
-      <p class="error" id="error" role="alert" hidden></p>
     </div>
   </main>
 
