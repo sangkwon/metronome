@@ -5,17 +5,17 @@ export const MAX_BPM = 250;
 
 // from: 해당 기호로 표시하기 시작하는 BPM, bpm: 기호를 골랐을 때 설정되는 값
 export const TEMPO_MARKS = [
-  { name: 'Grave', korean: '그라베', from: 30, bpm: 35 },
-  { name: 'Largo', korean: '라르고', from: 40, bpm: 50 },
-  { name: 'Larghetto', korean: '라르게토', from: 60, bpm: 63 },
-  { name: 'Adagio', korean: '아다지오', from: 66, bpm: 70 },
-  { name: 'Andante', korean: '안단테', from: 76, bpm: 92 },
-  { name: 'Moderato', korean: '모데라토', from: 108, bpm: 112 },
-  { name: 'Allegretto', korean: '알레그레토', from: 114, bpm: 116 },
-  { name: 'Allegro', korean: '알레그로', from: 120, bpm: 138 },
-  { name: 'Vivace', korean: '비바체', from: 156, bpm: 166 },
-  { name: 'Presto', korean: '프레스토', from: 176, bpm: 184 },
-  { name: 'Prestissimo', korean: '프레스티시모', from: 200, bpm: 208 },
+  { name: 'Grave', from: 30, bpm: 35 },
+  { name: 'Largo', from: 40, bpm: 50 },
+  { name: 'Larghetto', from: 60, bpm: 63 },
+  { name: 'Adagio', from: 66, bpm: 70 },
+  { name: 'Andante', from: 76, bpm: 92 },
+  { name: 'Moderato', from: 108, bpm: 112 },
+  { name: 'Allegretto', from: 114, bpm: 116 },
+  { name: 'Allegro', from: 120, bpm: 138 },
+  { name: 'Vivace', from: 156, bpm: 166 },
+  { name: 'Presto', from: 176, bpm: 184 },
+  { name: 'Prestissimo', from: 200, bpm: 208 },
 ];
 
 // ticks: 한 마디에서 울리는 횟수
@@ -30,12 +30,6 @@ export const METERS = [
   { id: '9/8', ticks: 9, ticksPerBeat: 3, note: 'dotted-quarter' },
   { id: '12/8', ticks: 12, ticksPerBeat: 3, note: 'dotted-quarter' },
 ];
-
-export const NOTE_NAMES = {
-  quarter: '4분음표',
-  half: '2분음표',
-  'dotted-quarter': '점4분음표',
-};
 
 export function clampBpm(value) {
   return Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(value)));

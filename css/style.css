@@ -30,6 +30,9 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 한자가 한국어 글꼴의 모양으로 나오지 않게 한다. */
+body:lang(ja) { font-family: system-ui, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, sans-serif; }
+
 button, input, select { font: inherit; color: inherit; }
 button, label, .meters { -webkit-user-select: none; user-select: none; }
 button { touch-action: manipulation; cursor: pointer; }
@@ -61,7 +64,20 @@ button { touch-action: manipulation; cursor: pointer; }
   overflow-x: clip;
 }
 
-.stand { display: flex; flex-direction: column; }
+.stand { position: relative; display: flex; flex-direction: column; }
+
+/* 메트로놈 오른쪽 위의 빈자리. 흔들리는 추에 닿지 않게 작게 둔다. */
+.language {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  width: auto;
+  padding: 0 21px 0 8px;
+  background-color: transparent;
+  background-position: right 5px center;
+  color: var(--ivory-dim);
+  font-size: 13px;
+}
 
 .metronome {
   position: relative;
@@ -307,6 +323,11 @@ input[type='range']::-moz-range-thumb {
 .tuner h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .tuner-head select { width: 148px; }
 .tuner-source { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+@media (max-width: 359px) {
+  .tuner-head { gap: 8px; }
+  .tuner h2 { font-size: 15px; }
+  .tuner-head select { width: 140px; }
+}
 
 .dial { display: block; width: 100%; filter: brightness(.5); transition: filter .3s; }
 .on .dial { filter: none; }
@@ -351,7 +372,8 @@ input[type='range']::-moz-range-thumb {
   text-underline-offset: 4px;
 }
 
-.install-guide { margin: 0; text-align: center; text-wrap: balance; word-break: keep-all; }
+.install-guide { margin: 0; text-align: center; text-wrap: balance; }
+:lang(ko) .install-guide { word-break: keep-all; }
 
 .error { margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--ivory); color: #7c1d0b; }
 
@@ -359,6 +381,7 @@ input[type='range']::-moz-range-thumb {
   body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: safe center; }
   .instrument { max-width: none; min-height: 0; margin: 0; }
   .metronome { margin-top: 0; }
+  .language { top: 0; right: 0; }
   .beats { border-radius: 10px; box-shadow: inset 0 2px 0 rgb(255 214 160 / .35), inset 0 -10px 14px rgb(20 7 3 / .4); }
 }
 

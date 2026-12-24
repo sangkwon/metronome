@@ -134,3 +134,18 @@ test('채널 수를 알 수 없는 브라우저에서도 2번 입력의 소리�
   await page.click('#tuner-toggle');
   await expect(page.locator('#note')).toHaveText('G3');
 });
+
+test('언어를 바꾸면 고른 입력은 그대로 두고 목록과 안내의 글만 바뀐다', async ({ page }) => {
+  await useDevices(page, { allowed: true });
+  await select(page).selectOption(NEXT);
+  await plug(page, [MIC]);
+  await page.click('#tuner-toggle');
+  await expect(page.locator('#tuner-error')).toContainText('기본 입력으로 듣고 있습니다');
+  await page.locator('#language').selectOption('en');
+  await expect(options(page)).toHaveText([
+    'Default input', 'MacBook Pro 마이크', 'Input 2 · Scarlett 2i2 USB (not connected)',
+  ]);
+  await expect(page.locator('#tuner-error')).toContainText('using the default input');
+  await page.locator('#language').selectOption('ja');
+  await expect(options(page).last()).toHaveText('入力2 · Scarlett 2i2 USB (未接続)');
+});
