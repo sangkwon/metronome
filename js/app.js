@@ -2,6 +2,7 @@ import { Metronome } from './engine.js';
 import {
   MAX_BPM, METERS, MIN_BPM, NOTE_NAMES, TEMPO_MARKS, TapTempo, clampBpm, markForBpm, tickLevel,
 } from './tempo.js';
+import { tuner } from './tuner.js';
 
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'metronome-settings';
@@ -225,13 +226,15 @@ metronome.addEventListener('statechange', () => {
   requestDraw();
 });
 
-/* 연습 중에는 화면이 꺼지지 않게 한다. */
+/* 연습하거나 조율하는 동안에는 화면이 꺼지지 않게 한다. */
 
 let wakeLock = null;
 
+const needsScreen = () => metronome.state === 'playing' || tuner.on;
+
 async function updateWakeLock() {
   if (!navigator.wakeLock) return;
-  if (metronome.state !== 'playing') {
+  if (!needsScreen()) {
     wakeLock?.release();
     wakeLock = null;
     return;
@@ -239,7 +242,7 @@ async function updateWakeLock() {
   if (document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
   try {
     const lock = await navigator.wakeLock.request('screen');
-    if (metronome.state === 'playing') wakeLock = lock;
+    if (needsScreen()) wakeLock = lock;
     else lock.release();
   } catch {
     // 절전 모드 등에서 거부되어도 소리에는 영향이 없다.
@@ -247,6 +250,7 @@ async function updateWakeLock() {
 }
 
 document.addEventListener('visibilitychange', updateWakeLock);
+tuner.addEventListener('statechange', updateWakeLock);
 
 /* 박 표시와 진자 */
 

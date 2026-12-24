@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="악기 연습용 나무 메트로놈. 템포, 박자, 마디 수를 한 화면에서 봅니다.">
+  <meta name="description" content="악기 연습용 나무 메트로놈. 템포, 박자, 마디 수를 한 화면에서 보고 튜너로 음을 맞춥니다.">
   <title>메트로놈</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/logo-apple-180.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="assets/bodoni-moda-600.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=33576b74">
+  <link rel="stylesheet" href="css/style.css?v=c941b8e6">
   <script type="importmap">
     {
       "imports": {
         "./js/clicks.js": "./js/clicks.js?v=05fa0c4b",
-        "./js/engine.js": "./js/engine.js?v=a05c6ec2",
+        "./js/engine.js": "./js/engine.js?v=82417749",
+        "./js/pitch.js": "./js/pitch.js?v=fe023b88",
+        "./js/tuner.js": "./js/tuner.js?v=fd69a6b8",
         "./js/tempo.js": "./js/tempo.js?v=d13a85ee"
       }
     }
   </script>
-  <script type="module" src="js/app.js?v=5777f1fa"></script>
+  <script type="module" src="js/app.js?v=ca83be63"></script>
   <script type="module" src="js/install.js?v=5f179216"></script>
 </head>
 <body>
@@ -137,6 +139,54 @@
         <input id="volume" type="range" min="0" max="100" step="1">
         <output id="volume-value" for="volume"></output>
       </label>
+
+      <section class="tuner" id="tuner" aria-labelledby="tuner-title">
+        <div class="tuner-head">
+          <h2 id="tuner-title">튜너</h2>
+          <label class="caption" for="a4">기준음 A4</label>
+          <select id="a4"></select>
+        </div>
+
+        <svg class="dial" viewBox="0 0 400 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="dial-face" cx=".5" cy=".95" r=".85">
+              <stop offset="0" stop-color="#fbf3dc"/>
+              <stop offset=".6" stop-color="#f0e3c2"/>
+              <stop offset="1" stop-color="#cfb98a"/>
+            </radialGradient>
+            <linearGradient id="dial-glass" x1="0" x2=".35" y1="0" y2="1">
+              <stop offset="0" stop-color="#fff" stop-opacity=".4"/>
+              <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <clipPath id="dial-window"><rect x="7" y="7" width="386" height="186" rx="9"/></clipPath>
+          </defs>
+          <rect width="400" height="200" rx="14" fill="url(#brass)"/>
+          <rect x="5" y="5" width="390" height="190" rx="10" fill="#2a1408"/>
+          <g clip-path="url(#dial-window)">
+            <rect x="7" y="7" width="386" height="186" fill="url(#dial-face)"/>
+            <g id="dial-scale" class="dial-scale"></g>
+            <text class="dial-sign" x="30" y="172">♭</text>
+            <text class="dial-sign" x="370" y="172">♯</text>
+            <g id="needle">
+              <path d="M202 250L201.5 44H204.5L206 250Z" fill="#000" opacity=".22" transform="translate(3 3)"/>
+              <path d="M197.8 250L199.3 40H200.7L202.2 250Z" fill="#1d0f08"/>
+            </g>
+            <path d="M138 200Q142 164 200 164T262 200Z" fill="#2a1408"/>
+            <path d="M138 200Q142 164 200 164T262 200" fill="none" stroke="#d3a94f" stroke-width="2"/>
+            <circle cx="200" cy="184" r="8" fill="url(#brass)" stroke="#5b3f12"/>
+            <path d="M194.5 184H205.5" stroke="#5b3f12" stroke-width="1.8"/>
+            <path d="M7 7H393V60Q200 70 7 150Z" fill="url(#dial-glass)" opacity=".55"/>
+          </g>
+        </svg>
+
+        <div class="tuner-readout">
+          <p class="heard"><span id="note"> <sub id="octave"></sub></span> <span class="caption" id="note-flat"></span></p>
+          <p class="measured"><span id="frequency"></span><span class="caption" id="deviation"></span></p>
+        </div>
+
+        <button type="button" id="tuner-toggle" class="tuner-toggle">튜너 켜기</button>
+        <p class="error" id="tuner-error" role="alert" hidden></p>
+      </section>
 
       <button type="button" id="install" class="install" hidden>앱으로 설치</button>
       <p class="install-guide" id="install-guide" role="status" hidden></p>
