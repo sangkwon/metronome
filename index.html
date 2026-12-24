@@ -10,26 +10,29 @@
   <link rel="apple-touch-icon" href="assets/logo-apple-180.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="assets/bodoni-moda-600.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=b18dd235">
+  <link rel="stylesheet" href="css/style.css?v=b063e7a4">
   <script type="importmap">
     {
       "imports": {
+        "./js/strings.js": "./js/strings.js?v=7e5f8825",
+        "./js/i18n.js": "./js/i18n.js?v=2f4485ea",
         "./js/clicks.js": "./js/clicks.js?v=05fa0c4b",
         "./js/engine.js": "./js/engine.js?v=82417749",
         "./js/pitch.js": "./js/pitch.js?v=fe023b88",
         "./js/led.js": "./js/led.js?v=5427eb11",
-        "./js/tuner.js": "./js/tuner.js?v=91e0dc10",
-        "./js/tempo.js": "./js/tempo.js?v=d13a85ee"
+        "./js/tuner.js": "./js/tuner.js?v=d311db9b",
+        "./js/tempo.js": "./js/tempo.js?v=fd7a69e4"
       }
     }
   </script>
-  <script type="module" src="js/app.js?v=ca83be63"></script>
-  <script type="module" src="js/install.js?v=5f179216"></script>
+  <script type="module" src="js/app.js?v=d47850a5"></script>
+  <script type="module" src="js/install.js?v=b138f87f"></script>
 </head>
 <body>
-  <h1 class="visually-hidden">메트로놈</h1>
+  <h1 class="visually-hidden" data-i18n="title"></h1>
   <main class="instrument">
     <div class="stand">
+      <select id="language" class="language" data-i18n-label="language"></select>
       <div class="metronome" aria-hidden="true">
         <svg class="body" viewBox="0 0 400 440">
           <defs>
@@ -100,8 +103,8 @@
     <div class="panel">
       <div class="controls">
         <div class="transport">
-          <button type="button" id="play" class="play">시작</button>
-          <button type="button" id="stop" class="stop" disabled>정지</button>
+          <button type="button" id="play" class="play" data-i18n="start"></button>
+          <button type="button" id="stop" class="stop" data-i18n="stop" disabled></button>
         </div>
         <p class="error" id="error" role="alert" hidden></p>
 
@@ -109,35 +112,35 @@
           <div class="tempo">
             <label class="caption" for="bpm">
               <svg class="note" aria-hidden="true" viewBox="0 0 20 28"><use id="note-icon" href="#note-quarter"/></svg>
-              <span id="note-name"></span> <abbr title="분당 박 수">BPM</abbr>
+              <span id="note-name"></span> <abbr data-i18n-title="beatsPerMinute">BPM</abbr>
             </label>
             <div class="stepper">
-              <button type="button" id="slower" aria-label="1 느리게">−</button>
+              <button type="button" id="slower" data-i18n-label="slower">−</button>
               <input id="bpm" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="bpm-range">
-              <button type="button" id="faster" aria-label="1 빠르게">+</button>
+              <button type="button" id="faster" data-i18n-label="faster">+</button>
             </div>
           </div>
           <div class="bars">
-            <span class="caption">지난 마디</span>
+            <span class="caption" data-i18n="barsPlayed"></span>
             <output id="bars" aria-live="off">0</output>
           </div>
         </section>
 
         <div class="tempo-inputs">
-          <input id="bpm-slider" type="range" aria-label="BPM 슬라이더">
-          <select id="mark" aria-label="템포 기호"></select>
+          <input id="bpm-slider" type="range" data-i18n-label="bpmSlider">
+          <select id="mark" data-i18n-label="tempoMark"></select>
           <button type="button" id="tap" class="tap">
-            <strong>탭</strong> <span id="tap-hint">톡톡 치세요</span>
+            <strong data-i18n="tap"></strong> <span id="tap-hint" data-i18n="tapHint"></span>
           </button>
           <span id="bpm-range" class="visually-hidden"></span>
         </div>
 
         <fieldset class="meters" id="meters">
-          <legend class="caption">박자</legend>
+          <legend class="caption" data-i18n="timeSignature"></legend>
         </fieldset>
 
         <label class="volume">
-          <span class="caption">볼륨</span>
+          <span class="caption" data-i18n="volume"></span>
           <input id="volume" type="range" min="0" max="100" step="1">
           <output id="volume-value" for="volume"></output>
         </label>
@@ -145,8 +148,8 @@
 
       <section class="tuner" id="tuner" aria-labelledby="tuner-title">
         <div class="tuner-head">
-          <h2 id="tuner-title">튜너</h2>
-          <label class="caption" for="a4">기준음 A4</label>
+          <h2 id="tuner-title" data-i18n="tuner"></h2>
+          <label class="caption" for="a4" data-i18n="a4"></label>
           <select id="a4"></select>
         </div>
 
@@ -183,11 +186,11 @@
         <!-- LED 글자는 점으로 그린 그림이라, 화면 낭독기가 읽을 글을 따로 둔다. -->
         <p class="visually-hidden"><span id="note"></span> <span id="note-flat"></span> <span id="frequency"></span> <span id="cents"></span> <span id="deviation"></span></p>
 
-        <button type="button" id="tuner-toggle" class="tuner-toggle">튜너 켜기</button>
+        <button type="button" id="tuner-toggle" class="tuner-toggle" data-i18n="tunerOn"></button>
         <p class="error" id="tuner-error" role="alert" hidden></p>
       </section>
 
-      <button type="button" id="install" class="install" hidden>앱으로 설치</button>
+      <button type="button" id="install" class="install" data-i18n="install" hidden></button>
       <p class="install-guide" id="install-guide" role="status" hidden></p>
     </div>
   </main>
