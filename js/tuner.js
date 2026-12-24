@@ -1,5 +1,8 @@
 // 마이크로 들은 음을 아날로그 계기로 보여 주는 튜너. 켜져 있는 동안에만 마이크를 쓴다.
 import { localize, setText, t } from './i18n.js';
+import {
+  DEFAULT_INPUT, MAX_CHANNELS, chosenInput, isSameInput, onInputChosen, showInput,
+} from './inputs.js';
 import { ledText, ledWidth } from './led.js';
 import { A4, IN_TUNE_CENTS, PitchDetector, PitchTracker, clampA4, noteFor } from './pitch.js';
 
@@ -7,8 +10,9 @@ const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'metronome-tuner';
 
 // 통화용 보정은 악기 소리를 잡음으로 보고 깎거나 크기를 바꾸므로 모두 끈다.
-const MICROPHONE = {
-  audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+// 오디오 인터페이스의 2번 입력까지 받으려면 채널도 둘을 청해야 한다.
+const SOUND = {
+  echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: MAX_CHANNELS },
 };
 const MEASURE_MS = 50;
 const TEXT_MS = 150; // 숫자는 읽을 수 있을 만큼만 자주 바꾼다
@@ -22,17 +26,36 @@ const ERRORS = {
 
 /* 마이크 */
 
-// 'statechange'를 보낸다. on은 마이크가 실제로 열려 있는지를 뜻한다.
+function openStream({ id }) {
+  return navigator.mediaDevices.getUserMedia({ audio: id ? { ...SOUND, deviceId: { exact: id } } : SOUND });
+}
+
+const isMissing = (error) => error.name === 'OverconstrainedError' || error.name === 'NotFoundError';
+
+function loudness(samples) {
+  let sum = 0;
+  let squares = 0;
+  for (const v of samples) {
+    sum += v;
+    squares += v * v;
+  }
+  return squares / samples.length - (sum / samples.length) ** 2;
+}
+
+// 'statechange'를 보내고, 쓰던 장치가 사라지면 이어서 'lost'를 보낸다.
+// on은 마이크가 실제로 열려 있는지를, input은 그때 듣고 있는 입력을 뜻한다.
 class Microphone extends EventTarget {
   on = false;
+  input = DEFAULT_INPUT;
   #context = null;
   #stream = null;
-  #analyser = null;
+  #analysers = [];
   #detector = null;
-  #samples = null;
+  #samples = [];
   #request = 0;
 
-  async start() {
+  // 고른 장치가 없으면 기본 장치를 연다.
+  async start(input) {
     this.stop();
     const request = this.#request;
     // iOS는 재생 전용으로 두면 마이크를 끊어 버린다.
@@ -44,19 +67,34 @@ class Microphone extends EventTarget {
 
     try {
       if (!navigator.mediaDevices) throw new DOMException('', 'NotFoundError');
-      const stream = await navigator.mediaDevices.getUserMedia(MICROPHONE);
+      let opened = input;
+      const stream = await openStream(input).catch((error) => {
+        if (!input.id || !isMissing(error) || request !== this.#request) throw error;
+        opened = DEFAULT_INPUT;
+        return openStream(opened);
+      });
       if (request !== this.#request) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
       this.#stream = stream;
+      this.input = opened;
       this.#detector = new PitchDetector(context.sampleRate);
-      this.#samples = new Float32Array(this.#detector.size);
-      this.#analyser = new AnalyserNode(context, { fftSize: this.#detector.size });
-      context.createMediaStreamSource(stream).connect(this.#analyser);
+      const { size } = this.#detector;
+      const splitter = new ChannelSplitterNode(context, { numberOfOutputs: MAX_CHANNELS });
+      context.createMediaStreamSource(stream).connect(splitter);
+      const channels = opened.channel === null ? Array.from({ length: MAX_CHANNELS }, (_, i) => i) : [opened.channel];
+      this.#samples = channels.map(() => new Float32Array(size));
+      this.#analysers = channels.map((channel) => {
+        const analyser = new AnalyserNode(context, { fftSize: size });
+        splitter.connect(analyser, channel);
+        return analyser;
+      });
       // 마이크를 뽑거나 권한을 거두면 화면도 꺼진 상태로 맞춘다.
       stream.getAudioTracks()[0].addEventListener('ended', () => {
-        if (this.#stream === stream) this.stop();
+        if (this.#stream !== stream) return;
+        this.stop();
+        this.dispatchEvent(new Event('lost'));
       });
     } catch (error) {
       if (request !== this.#request) return;
@@ -80,8 +118,9 @@ class Microphone extends EventTarget {
   }
 
   frequency() {
-    this.#analyser.getFloatTimeDomainData(this.#samples);
-    return this.#detector.detect(this.#samples);
+    this.#analysers.forEach((analyser, i) => analyser.getFloatTimeDomainData(this.#samples[i]));
+    const loudest = this.#samples.reduce((a, b) => (loudness(b) > loudness(a) ? b : a));
+    return this.#detector.detect(loudest);
   }
 }
 
@@ -262,16 +301,30 @@ async function toggle() {
     renderButton();
     return;
   }
+  await open();
+}
+
+async function open() {
   $('tuner-error').hidden = true;
-  starting = true;
-  renderButton();
+  const input = chosenInput();
   try {
-    await tuner.start();
+    const opening = tuner.start(input);
+    // 켜진 채로 입력을 바꾸면 start가 먼저 꺼짐을 알리므로, 여는 중이라는 표시는 그 뒤에 한다.
+    starting = true;
+    renderButton();
+    await opening;
+    if (tuner.on && input === chosenInput() && !isSameInput(tuner.input, input)) {
+      showMessage('inputMissing');
+    }
   } catch (error) {
     console.error(error);
-    setText($('tuner-error'), ERRORS[error.name] ?? 'tunerError');
-    $('tuner-error').hidden = false;
+    showMessage(ERRORS[error.name] ?? 'tunerError');
   }
+}
+
+function showMessage(key) {
+  setText($('tuner-error'), key);
+  $('tuner-error').hidden = false;
 }
 
 function renderButton() {
@@ -280,12 +333,19 @@ function renderButton() {
 
 $('tuner-toggle').addEventListener('click', toggle);
 
+onInputChosen(() => {
+  if (tuner.on || starting) open();
+});
+
+tuner.addEventListener('lost', () => showMessage('inputLost'));
+
 tuner.addEventListener('statechange', () => {
   starting = false;
   $('tuner').classList.toggle('on', tuner.on);
   heard = null;
   tracker.reset();
   renderButton();
+  showInput(tuner.on ? tuner.input : chosenInput());
   write(null);
   requestDraw();
 });

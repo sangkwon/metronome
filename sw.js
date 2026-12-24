@@ -1,6 +1,6 @@
 // 설치한 앱이 인터넷 없이도 열리도록 파일을 저장해 둔다.
 // VERSION과 ?v= 값은 node tools/stamp.js가 채운다.
-const VERSION = '3f2bd886';
+const VERSION = '915fe5f6';
 const CACHE_PREFIX = 'metronome-'; // 같은 도메인의 다른 앱이 만든 캐시는 건드리지 않는다
 const CACHE = CACHE_PREFIX + VERSION;
 const PAGE_TIMEOUT_MS = 3000;
@@ -10,18 +10,19 @@ const FILES = [
   'manifest.webmanifest',
   'manifest.en.webmanifest',
   'manifest.ja.webmanifest',
-  'css/style.css?v=b063e7a4',
+  'css/style.css?v=3437ddec',
   'js/app.js?v=d47850a5',
   'js/clicks.js?v=05fa0c4b',
   'js/engine.js?v=82417749',
   'js/i18n.js?v=2f4485ea',
   'js/install.js?v=b138f87f',
+  'js/inputs.js?v=a4471bdc',
   'js/pitch.js?v=fe023b88',
-  'js/strings.js?v=7e5f8825',
+  'js/strings.js?v=cd1031bc',
   'js/tempo.js?v=fd7a69e4',
   'js/timer-worker.js',
   'js/led.js?v=5427eb11',
-  'js/tuner.js?v=d311db9b',
+  'js/tuner.js?v=d912f955',
   'assets/bodoni-moda-600.woff2',
   'assets/logo-apple-180.png',
   'assets/logo-192.png',
