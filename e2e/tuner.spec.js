@@ -28,7 +28,8 @@ test('음이름, 옥타브, 주파수를 보여 주고 바늘이 벗어난 만�
   await page.click('#tuner-toggle');
   await expect(page.locator('#note')).toHaveText('A4');
   await expect(page.locator('#frequency')).toHaveText('442.0 Hz');
-  await expect(page.locator('#deviation')).toHaveText('8센트 높습니다');
+  await expect(page.locator('#deviation')).toHaveText('높습니다');
+  await expect(page.locator('#cents')).toHaveText('8센트');
   await expect.poll(() => needle(page)).toBeCloseTo((7.85 / 50) * 45, 0);
 
   await page.evaluate(() => { window.mic.oscillator.frequency.value = 61.735; });
@@ -40,6 +41,24 @@ test('음이름, 옥타브, 주파수를 보여 주고 바늘이 벗어난 만�
   await expect(page.locator('#note-flat')).toHaveText('D♭4');
 });
 
+test('LED 글자는 맞으면 초록색, 어긋나면 주황색, 소리가 없으면 상아색이다', async ({ page }) => {
+  const led = page.locator('#led');
+  await expect(led).toBeEmpty();
+  await useMicrophone(page, 440);
+  await page.click('#tuner-toggle');
+  await expect(led).toHaveCSS('color', 'rgb(69, 224, 111)');
+  await expect(led).toContainText('센트 맞습니다');
+
+  await page.evaluate(() => { window.mic.oscillator.frequency.value = 435; });
+  await expect(led).toHaveCSS('color', 'rgb(255, 154, 46)');
+  await expect(led).toContainText('센트 낮습니다');
+  await expect(page.locator('#cents')).toHaveText('20센트');
+
+  await page.evaluate(() => { window.mic.level.gain.value = 0; });
+  await expect(led).toHaveCSS('color', 'rgb(232, 217, 176)');
+  await expect(led).toHaveText('소리를 들려주세요');
+});
+
 test('기준음은 430~450Hz에서 고르고, 바로 적용되고, 다시 열어도 남는다', async ({ page }) => {
   const a4 = page.locator('#a4');
   await expect(a4).toHaveValue('440');
@@ -48,7 +67,7 @@ test('기준음은 430~450Hz에서 고르고, 바로 적용되고, 다시 열어
 
   await useMicrophone(page, 442);
   await page.click('#tuner-toggle');
-  await expect(page.locator('#deviation')).toHaveText('8센트 높습니다');
+  await expect(page.locator('#deviation')).toHaveText('높습니다');
   await a4.selectOption('442');
   await expect(page.locator('#deviation')).toHaveText('맞습니다');
   await expect(page.locator('#frequency')).toHaveText('442.0 Hz');

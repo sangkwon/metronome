@@ -1,4 +1,5 @@
 // 마이크로 들은 음을 아날로그 계기로 보여 주는 튜너. 켜져 있는 동안에만 마이크를 쓴다.
+import { ledText, ledWidth } from './led.js';
 import { A4, IN_TUNE_CENTS, PitchDetector, PitchTracker, clampA4, noteFor } from './pitch.js';
 
 const $ = (id) => document.getElementById(id);
@@ -158,19 +159,46 @@ let speed = 0;
 let lastFrame = 0;
 let frame = null;
 
+const isInTune = (cents) => Math.abs(cents) <= IN_TUNE_CENTS;
+
+// 색을 구분하기 어려워도 알 수 있게 상태를 글자로도 적는다.
 function describe(cents) {
-  const rounded = Math.round(cents);
-  if (Math.abs(rounded) <= IN_TUNE_CENTS) return '맞습니다';
-  return `${Math.abs(rounded)}센트 ${rounded > 0 ? '높습니다' : '낮습니다'}`;
+  if (isInTune(cents)) return '맞습니다';
+  return cents > 0 ? '높습니다' : '낮습니다';
+}
+
+const caption = (text, x, y, size = 15) => `<text x="${x}" y="${y}" font-size="${size}">${text}</text>`;
+const centered = (text, x, top, pitch) => ledText(text, x - ledWidth(text, pitch) / 2, top, pitch);
+
+function drawNote({ name, flatName, octave }) {
+  const [pitch, small, top] = flatName ? [6.2, 3.6, 194] : [7, 3.8, 201];
+  const width = ledWidth(name, pitch);
+  const left = 200 - (width + small * 1.5 + ledWidth(`${octave}`, small)) / 2;
+  return ledText(name, left, top, pitch)
+    + ledText(`${octave}`, left + width + small * 1.5, top + 7 * (pitch - small), small)
+    + (flatName ? caption(`${flatName}${octave}`, 200, 257) : '');
+}
+
+function drawLed(note, cents) {
+  if (!note) return tuner.on ? caption('소리를 들려주세요', 200, 232, 18) : '';
+  const sign = Math.sign(cents);
+  return centered(heard.toFixed(1), 80, 203, 3.6)
+    + caption('Hz', 80, 251)
+    + drawNote(note)
+    + centered(`${['−', '', '+'][sign + 1]}${Math.abs(cents)}`, 320, 203, 3.6)
+    + caption(`센트 ${describe(cents)}`, 320, 251);
 }
 
 function write(note) {
-  $('tuner').classList.toggle('in-tune', Boolean(note) && Math.abs(Math.round(note.cents)) <= IN_TUNE_CENTS);
-  $('note').firstChild.data = note?.name ?? '';
-  $('octave').textContent = note?.octave ?? '';
+  const cents = note ? Math.round(note.cents) : null;
+  $('tuner').classList.toggle('in-tune', note !== null && isInTune(cents));
+  $('tuner').classList.toggle('off-tune', note !== null && !isInTune(cents));
+  $('led').innerHTML = drawLed(note, cents);
+  $('note').textContent = note ? `${note.name}${note.octave}` : '';
   $('note-flat').textContent = note?.flatName ? `${note.flatName}${note.octave}` : '';
   $('frequency').textContent = note ? `${heard.toFixed(1)} Hz` : '';
-  if (note) $('deviation').textContent = describe(note.cents);
+  $('cents').textContent = note ? `${Math.abs(cents)}센트` : '';
+  if (note) $('deviation').textContent = describe(cents);
   else $('deviation').textContent = tuner.on ? '소리를 들려주세요' : '';
 }
 

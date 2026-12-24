@@ -321,16 +321,12 @@ input[type='range']::-moz-range-thumb {
 }
 .dial-sign { fill: var(--ink); font: 28px 'Apple Symbols', 'Noto Music', 'Noto Sans Symbols', 'Segoe UI Symbol', serif; text-anchor: middle; }
 
-.tuner-readout { min-height: 62px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.tuner-readout p { margin: 0; }
-.heard { white-space: nowrap; }
-#note { font: 600 54px/60px var(--numerals); font-variant-numeric: lining-nums; }
-#note sub { font-size: 28px; line-height: 0; vertical-align: -6px; }
-#note-flat { margin-left: 6px; font-size: 15px; }
-.measured { display: flex; flex-direction: column; align-items: flex-end; min-height: 52px; }
-#frequency { font: 600 28px/32px var(--numerals); font-variant-numeric: lining-nums tabular-nums; }
-#deviation { font-size: 15px; }
-.in-tune #deviation { color: #a9e6b8; }
+/* 계기판 안의 LED 글자. 음이 맞는지에 따라 색이 바뀐다. */
+.led { color: #e8d9b0; fill: currentColor; stroke: none; }
+.in-tune .led { color: #45e06f; }
+.off-tune .led { color: #ff9a2e; }
+.led path { stroke: currentColor; stroke-linecap: round; }
+.led text { font-weight: 600; text-anchor: middle; }
 
 .tuner-toggle {
   height: 50px;
@@ -394,7 +390,7 @@ input[type='range']::-moz-range-thumb {
   .tuner {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 260px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 290px minmax(0, 1fr);
     gap: 12px 40px;
     padding-block: 12px;
   }
@@ -403,8 +399,7 @@ input[type='range']::-moz-range-thumb {
   .tuner-head h2 { align-self: start; }
   .tuner-head select { width: 100%; }
   .dial { grid-area: 1 / 2 / 3 / 3; align-self: center; }
-  .tuner-readout { grid-area: 1 / 3; }
-  .tuner-toggle { grid-area: 2 / 3; align-self: end; }
+  .tuner-toggle { grid-area: 1 / 3 / 3 / 4; align-self: center; }
   #tuner-error, .install, .install-guide { grid-column: 1 / -1; }
   .install { justify-self: center; }
 }
