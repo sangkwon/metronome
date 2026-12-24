@@ -1,6 +1,8 @@
 import { Metronome } from './engine.js';
+import { language, localize, setLanguage, setText, t } from './i18n.js';
+import { STRINGS } from './strings.js';
 import {
-  MAX_BPM, METERS, MIN_BPM, NOTE_NAMES, TEMPO_MARKS, TapTempo, clampBpm, markForBpm, tickLevel,
+  MAX_BPM, METERS, MIN_BPM, TEMPO_MARKS, TapTempo, clampBpm, markForBpm, tickLevel,
 } from './tempo.js';
 import { tuner } from './tuner.js';
 
@@ -32,6 +34,24 @@ function saveSettings() {
     // 저장이 막힌 환경에서도 연습은 계속할 수 있다.
   }
 }
+
+// 마우스로 고른 뒤에는 단축키가 목록이 아니라 메트로놈을 움직이게 한다.
+function releaseAfterPick(select) {
+  let pickedByPointer = false;
+  select.addEventListener('pointerdown', () => { pickedByPointer = true; });
+  select.addEventListener('keydown', () => { pickedByPointer = false; });
+  select.addEventListener('change', () => { if (pickedByPointer) select.blur(); });
+}
+
+/* 언어 */
+
+// 읽을 수 없는 언어로 열렸어도 찾을 수 있게 언어 이름은 번역하지 않는다.
+$('language').innerHTML = Object.entries(STRINGS)
+  .map(([code, { languageName }]) => `<option value="${code}" lang="${code}">${languageName}</option>`)
+  .join('');
+$('language').value = language;
+$('language').addEventListener('change', (event) => setLanguage(event.target.value));
+releaseAfterPick($('language'));
 
 /* 템포 */
 
@@ -69,23 +89,21 @@ function buildScale() {
   }).join('');
 }
 
-let markPickedByPointer = false;
-
 $('bpm-slider').min = MIN_BPM;
 $('bpm-slider').max = MAX_BPM;
-$('bpm-range').textContent = `${MIN_BPM}부터 ${MAX_BPM}까지`;
-$('mark').innerHTML = TEMPO_MARKS
-  .map(({ name, korean }) => `<option value="${name}">${name} ${korean}</option>`)
-  .join('');
+localize(() => {
+  $('bpm-range').textContent = t('bpmRange', MIN_BPM, MAX_BPM);
+  $('mark').innerHTML = TEMPO_MARKS
+    .map(({ name }) => `<option value="${name}">${name} ${t('marks')[name] ?? ''}</option>`)
+    .join('');
+  $('mark').value = markForBpm(settings.bpm).name;
+});
 
 $('bpm-slider').addEventListener('input', (event) => setBpm(event.target.valueAsNumber));
 $('mark').addEventListener('change', (event) => {
   setBpm(TEMPO_MARKS.find((mark) => mark.name === event.target.value).bpm);
-  // 마우스로 고른 뒤에는 화살표 키가 기호 목록이 아니라 BPM을 움직이게 한다.
-  if (markPickedByPointer) event.target.blur();
 });
-$('mark').addEventListener('pointerdown', () => { markPickedByPointer = true; });
-$('mark').addEventListener('keydown', () => { markPickedByPointer = false; });
+releaseAfterPick($('mark'));
 $('slower').addEventListener('click', () => setBpm(settings.bpm - 1));
 $('faster').addEventListener('click', () => setBpm(settings.bpm + 1));
 
@@ -109,8 +127,13 @@ let tapFlash;
 
 function tap(time) {
   const bpm = tapTempo.tap(time);
-  if (bpm) setBpm(bpm);
-  $('tap-hint').textContent = bpm ? `${bpm} BPM` : '계속 치세요';
+  if (bpm) {
+    setBpm(bpm);
+    delete $('tap-hint').dataset.i18n;
+    $('tap-hint').textContent = `${bpm} BPM`;
+  } else {
+    setText($('tap-hint'), 'tapMore');
+  }
   $('tap').classList.add('hit');
   clearTimeout(tapFlash);
   tapFlash = setTimeout(() => $('tap').classList.remove('hit'), 90);
@@ -128,9 +151,13 @@ $('tap').addEventListener('click', (event) => {
 
 $('meters').insertAdjacentHTML('beforeend', METERS.map(({ id }) => {
   const [top, bottom] = id.split('/');
-  return `<label><input type="radio" name="meter" value="${id}" aria-label="${bottom}분의 ${top}박자">`
+  return `<label><input type="radio" name="meter" value="${id}">`
     + `<span aria-hidden="true">${top}<br>${bottom}</span></label>`;
 }).join(''));
+
+localize(() => {
+  for (const input of $('meters').querySelectorAll('input')) input.ariaLabel = t('meter', ...input.value.split('/'));
+});
 
 $('meters').addEventListener('change', (event) => {
   settings.meter = METERS.find((meter) => meter.id === event.target.value);
@@ -143,7 +170,7 @@ function renderMeter() {
   const { meter } = settings;
   document.querySelector(`[name="meter"][value="${meter.id}"]`).checked = true;
   $('note-icon').setAttribute('href', `#note-${meter.note}`);
-  $('note-name').textContent = NOTE_NAMES[meter.note];
+  setText($('note-name'), meter.note);
   $('beats').classList.toggle('dense', meter.ticks > 6);
   $('beats').replaceChildren(...Array.from({ length: meter.ticks }, (_, tick) => {
     const item = document.createElement('li');
@@ -173,7 +200,7 @@ function renderVolume() {
 
 /* 시작, 일시정지, 이어서, 정지 */
 
-const PLAY_LABELS = { stopped: '시작', playing: '일시정지', paused: '이어서' };
+const PLAY_LABELS = { stopped: 'start', playing: 'pause', paused: 'resume' };
 
 async function togglePlay() {
   if (metronome.state === 'playing') {
@@ -185,7 +212,7 @@ async function togglePlay() {
     await metronome.play();
   } catch (error) {
     console.error(error);
-    $('error').textContent = '소리를 켤 수 없습니다. 페이지를 새로고침한 뒤 다시 눌러 주세요.';
+    setText($('error'), 'soundError');
     $('error').hidden = false;
   }
 }
@@ -216,7 +243,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 metronome.addEventListener('statechange', () => {
-  $('play').textContent = PLAY_LABELS[metronome.state];
+  setText($('play'), PLAY_LABELS[metronome.state]);
   $('stop').disabled = metronome.state === 'stopped';
   updateWakeLock();
   if (metronome.state === 'stopped') {

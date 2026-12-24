@@ -1,4 +1,5 @@
 // 앱 설치 버튼. 브라우저가 설치 창을 지원하면 그 창을 띄우고, 사파리에서는 방법을 안내한다.
+import { setText } from './i18n.js';
 
 const button = document.getElementById('install');
 const guide = document.getElementById('install-guide');
@@ -9,10 +10,6 @@ const userAgent = navigator.userAgent;
 const isIos = /iPhone|iPad|iPod/.test(userAgent)
   || (userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
 const isMacSafari = !isIos && userAgent.includes('Macintosh') && /Version\/[\d.]+ Safari/.test(userAgent);
-
-const GUIDE = isIos
-  ? '브라우저의 공유 버튼을 누르고 “홈 화면에 추가”를 고르세요.'
-  : '메뉴 막대에서 파일, “Dock에 추가”를 차례로 고르세요.';
 
 let installPrompt = null;
 
@@ -35,7 +32,7 @@ button.addEventListener('click', () => {
     button.hidden = true;
     return;
   }
-  guide.textContent = GUIDE;
+  setText(guide, isIos ? 'installIos' : 'installMac');
   guide.hidden = !guide.hidden;
   button.setAttribute('aria-expanded', String(!guide.hidden));
 });

@@ -1,4 +1,5 @@
 // 마이크로 들은 음을 아날로그 계기로 보여 주는 튜너. 켜져 있는 동안에만 마이크를 쓴다.
+import { localize, setText, t } from './i18n.js';
 import { ledText, ledWidth } from './led.js';
 import { A4, IN_TUNE_CENTS, PitchDetector, PitchTracker, clampA4, noteFor } from './pitch.js';
 
@@ -14,9 +15,9 @@ const TEXT_MS = 150; // 숫자는 읽을 수 있을 만큼만 자주 바꾼다
 const HOLD_MS = 1200; // 소리가 끊겨도 마지막 음을 잠시 남긴다
 
 const ERRORS = {
-  NotAllowedError: '마이크를 쓸 수 없습니다. 브라우저 설정에서 이 사이트의 마이크를 허용한 뒤 다시 켜 주세요.',
-  NotFoundError: '마이크를 찾을 수 없습니다. 마이크를 연결한 뒤 다시 켜 주세요.',
-  NotReadableError: '마이크를 열 수 없습니다. 다른 앱이 쓰고 있다면 닫고 다시 켜 주세요.',
+  NotAllowedError: 'micDenied',
+  NotFoundError: 'micMissing',
+  NotReadableError: 'micBusy',
 };
 
 /* 마이크 */
@@ -98,10 +99,12 @@ function loadA4() {
   }
 }
 
-$('a4').innerHTML = Array.from({ length: A4.max - A4.min + 1 }, (_, i) => A4.min + i)
-  .map((hz) => `<option value="${hz}">${hz} Hz${hz === A4.standard ? ' (표준)' : ''}</option>`)
-  .join('');
-$('a4').value = a4;
+localize(() => {
+  $('a4').innerHTML = Array.from({ length: A4.max - A4.min + 1 }, (_, i) => A4.min + i)
+    .map((hz) => `<option value="${hz}">${hz} Hz${hz === A4.standard ? ` (${t('standard')})` : ''}</option>`)
+    .join('');
+  $('a4').value = a4;
+});
 $('a4').addEventListener('change', (event) => {
   a4 = Number(event.target.value);
   try {
@@ -163,8 +166,8 @@ const isInTune = (cents) => Math.abs(cents) <= IN_TUNE_CENTS;
 
 // 색을 구분하기 어려워도 알 수 있게 상태를 글자로도 적는다.
 function describe(cents) {
-  if (isInTune(cents)) return '맞습니다';
-  return cents > 0 ? '높습니다' : '낮습니다';
+  if (isInTune(cents)) return t('inTune');
+  return t(cents > 0 ? 'sharp' : 'flat');
 }
 
 const caption = (text, x, y, size = 15) => `<text x="${x}" y="${y}" font-size="${size}">${text}</text>`;
@@ -180,13 +183,13 @@ function drawNote({ name, flatName, octave }) {
 }
 
 function drawLed(note, cents) {
-  if (!note) return tuner.on ? caption('소리를 들려주세요', 200, 232, 18) : '';
+  if (!note) return tuner.on ? caption(t('listening'), 200, 232, 18) : '';
   const sign = Math.sign(cents);
   return centered(heard.toFixed(1), 80, 203, 3.6)
     + caption('Hz', 80, 251)
     + drawNote(note)
     + centered(`${['−', '', '+'][sign + 1]}${Math.abs(cents)}`, 320, 203, 3.6)
-    + caption(`센트 ${describe(cents)}`, 320, 251);
+    + caption(`${t('centsUnit')} ${describe(cents)}`, 320, 251);
 }
 
 function write(note) {
@@ -197,9 +200,9 @@ function write(note) {
   $('note').textContent = note ? `${note.name}${note.octave}` : '';
   $('note-flat').textContent = note?.flatName ? `${note.flatName}${note.octave}` : '';
   $('frequency').textContent = note ? `${heard.toFixed(1)} Hz` : '';
-  $('cents').textContent = note ? `${Math.abs(cents)}센트` : '';
+  $('cents').textContent = note ? t('cents', Math.abs(cents)) : '';
   if (note) $('deviation').textContent = describe(cents);
-  else $('deviation').textContent = tuner.on ? '소리를 들려주세요' : '';
+  else $('deviation').textContent = tuner.on ? t('listening') : '';
 }
 
 function measure(time) {
@@ -266,13 +269,13 @@ async function toggle() {
     await tuner.start();
   } catch (error) {
     console.error(error);
-    $('tuner-error').textContent = ERRORS[error.name] ?? '튜너를 켤 수 없습니다. 페이지를 새로고침한 뒤 다시 켜 주세요.';
+    setText($('tuner-error'), ERRORS[error.name] ?? 'tunerError');
     $('tuner-error').hidden = false;
   }
 }
 
 function renderButton() {
-  $('tuner-toggle').textContent = tuner.on || starting ? '튜너 끄기' : '튜너 켜기';
+  setText($('tuner-toggle'), tuner.on || starting ? 'tunerOff' : 'tunerOn');
 }
 
 $('tuner-toggle').addEventListener('click', toggle);
@@ -295,4 +298,4 @@ document.addEventListener('visibilitychange', () => {
 buildDial();
 moveNeedle(REST, 0.001);
 renderButton();
-write(null);
+localize(() => write(heard ? noteFor(heard, a4) : null));
