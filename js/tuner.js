@@ -1,0 +1,270 @@
+// 마이크로 들은 음을 아날로그 계기로 보여 주는 튜너. 켜져 있는 동안에만 마이크를 쓴다.
+import { A4, IN_TUNE_CENTS, PitchDetector, PitchTracker, clampA4, noteFor } from './pitch.js';
+
+const $ = (id) => document.getElementById(id);
+const STORAGE_KEY = 'metronome-tuner';
+
+// 통화용 보정은 악기 소리를 잡음으로 보고 깎거나 크기를 바꾸므로 모두 끈다.
+const MICROPHONE = {
+  audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+};
+const MEASURE_MS = 50;
+const TEXT_MS = 150; // 숫자는 읽을 수 있을 만큼만 자주 바꾼다
+const HOLD_MS = 1200; // 소리가 끊겨도 마지막 음을 잠시 남긴다
+
+const ERRORS = {
+  NotAllowedError: '마이크를 쓸 수 없습니다. 브라우저 설정에서 이 사이트의 마이크를 허용한 뒤 다시 켜 주세요.',
+  NotFoundError: '마이크를 찾을 수 없습니다. 마이크를 연결한 뒤 다시 켜 주세요.',
+  NotReadableError: '마이크를 열 수 없습니다. 다른 앱이 쓰고 있다면 닫고 다시 켜 주세요.',
+};
+
+/* 마이크 */
+
+// 'statechange'를 보낸다. on은 마이크가 실제로 열려 있는지를 뜻한다.
+class Microphone extends EventTarget {
+  on = false;
+  #context = null;
+  #stream = null;
+  #analyser = null;
+  #detector = null;
+  #samples = null;
+  #request = 0;
+
+  async start() {
+    this.stop();
+    const request = this.#request;
+    // iOS는 재생 전용으로 두면 마이크를 끊어 버린다.
+    if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
+    // 버튼을 누른 순간에 만들어야 iOS에서 바로 동작한다.
+    const context = new AudioContext();
+    this.#context = context;
+    context.resume();
+
+    try {
+      if (!navigator.mediaDevices) throw new DOMException('', 'NotFoundError');
+      const stream = await navigator.mediaDevices.getUserMedia(MICROPHONE);
+      if (request !== this.#request) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      this.#stream = stream;
+      this.#detector = new PitchDetector(context.sampleRate);
+      this.#samples = new Float32Array(this.#detector.size);
+      this.#analyser = new AnalyserNode(context, { fftSize: this.#detector.size });
+      context.createMediaStreamSource(stream).connect(this.#analyser);
+      // 마이크를 뽑거나 권한을 거두면 화면도 꺼진 상태로 맞춘다.
+      stream.getAudioTracks()[0].addEventListener('ended', () => {
+        if (this.#stream === stream) this.stop();
+      });
+    } catch (error) {
+      if (request !== this.#request) return;
+      this.stop();
+      throw error;
+    }
+    this.on = true;
+    this.dispatchEvent(new Event('statechange'));
+  }
+
+  stop() {
+    this.#request++;
+    if (!this.#context) return;
+    this.#stream?.getTracks().forEach((track) => track.stop());
+    this.#context.close();
+    this.#context = null;
+    this.#stream = null;
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    this.on = false;
+    this.dispatchEvent(new Event('statechange'));
+  }
+
+  frequency() {
+    this.#analyser.getFloatTimeDomainData(this.#samples);
+    return this.#detector.detect(this.#samples);
+  }
+}
+
+export const tuner = new Microphone();
+
+/* 기준음 */
+
+let a4 = loadA4();
+
+function loadA4() {
+  try {
+    return clampA4(Number(localStorage.getItem(STORAGE_KEY)) || A4.standard);
+  } catch {
+    return A4.standard;
+  }
+}
+
+$('a4').innerHTML = Array.from({ length: A4.max - A4.min + 1 }, (_, i) => A4.min + i)
+  .map((hz) => `<option value="${hz}">${hz} Hz${hz === A4.standard ? ' (표준)' : ''}</option>`)
+  .join('');
+$('a4').value = a4;
+$('a4').addEventListener('change', (event) => {
+  a4 = Number(event.target.value);
+  try {
+    localStorage.setItem(STORAGE_KEY, a4);
+  } catch {
+    // 저장이 막혀 있어도 이번에는 고른 값으로 동작한다.
+  }
+});
+
+/* 계기판 */
+
+const FULL_SCALE = 45; // 50센트를 가리킬 때 바늘 각도
+const REST = -53; // 소리가 없을 때 바늘이 쉬는 곳. 눈금 밖이라 낮은 음과 헷갈리지 않는다
+const PIVOT = { x: 200, y: 250 };
+const SCALE_RADIUS = 200;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STIFFNESS = 200;
+const DAMPING = calm ? 30 : 19; // 실제 바늘처럼 살짝 지나쳤다가 멈춘다
+
+const angleFor = (cents) => (Math.max(-50, Math.min(50, cents)) / 50) * FULL_SCALE;
+
+function pointAt(cents, radius) {
+  const angle = (angleFor(cents) * Math.PI) / 180;
+  return `${(PIVOT.x + radius * Math.sin(angle)).toFixed(1)} ${(PIVOT.y - radius * Math.cos(angle)).toFixed(1)}`;
+}
+
+function arc(from, to, radius) {
+  return `M${pointAt(from, radius)}A${radius} ${radius} 0 0 1 ${pointAt(to, radius)}`;
+}
+
+function buildDial() {
+  const ticks = Array.from({ length: 21 }, (_, i) => {
+    const cents = i * 5 - 50;
+    const major = cents % 25 === 0;
+    const length = major ? 17 : cents % 10 === 0 ? 11 : 7;
+    return `<path d="M${pointAt(cents, SCALE_RADIUS)}L${pointAt(cents, SCALE_RADIUS + length)}" stroke-width="${major ? 2.4 : 1.2}"/>`;
+  });
+  const labels = [-50, -25, 0, 25, 50].map((cents) => {
+    const [x, y] = pointAt(cents, SCALE_RADIUS + 25).split(' ');
+    return `<text x="${x}" y="${y}" transform="rotate(${angleFor(cents)} ${x} ${y})">${Math.abs(cents)}</text>`;
+  });
+  $('dial-scale').innerHTML = `<path class="zone" d="${arc(-IN_TUNE_CENTS, IN_TUNE_CENTS, SCALE_RADIUS - 6)}"/>`
+    + `<path d="${arc(-50, 50, SCALE_RADIUS)}" stroke-width="1.6"/>${ticks.join('')}${labels.join('')}`;
+}
+
+/* 화면 */
+
+const tracker = new PitchTracker();
+let heard = null; // 마지막으로 들은 음의 주파수
+let heardAt = 0;
+let measuredAt = 0;
+let writtenAt = 0;
+let angle = REST;
+let speed = 0;
+let lastFrame = 0;
+let frame = null;
+
+function describe(cents) {
+  const rounded = Math.round(cents);
+  if (Math.abs(rounded) <= IN_TUNE_CENTS) return '맞습니다';
+  return `${Math.abs(rounded)}센트 ${rounded > 0 ? '높습니다' : '낮습니다'}`;
+}
+
+function write(note) {
+  $('tuner').classList.toggle('in-tune', Boolean(note) && Math.abs(Math.round(note.cents)) <= IN_TUNE_CENTS);
+  $('note').firstChild.data = note?.name ?? '';
+  $('octave').textContent = note?.octave ?? '';
+  $('note-flat').textContent = note?.flatName ? `${note.flatName}${note.octave}` : '';
+  $('frequency').textContent = note ? `${heard.toFixed(1)} Hz` : '';
+  if (note) $('deviation').textContent = describe(note.cents);
+  else $('deviation').textContent = tuner.on ? '소리를 들려주세요' : '';
+}
+
+function measure(time) {
+  measuredAt = time;
+  const frequency = tracker.add(tuner.frequency());
+  if (frequency) {
+    heard = frequency;
+    heardAt = time;
+  } else if (time - heardAt > HOLD_MS) {
+    heard = null;
+  }
+}
+
+function moveNeedle(target, seconds) {
+  // 화면이 느려도 튀지 않게 짧게 나눠 계산한다.
+  const steps = Math.ceil(seconds / 0.004);
+  const step = seconds / steps;
+  for (let i = 0; i < steps; i++) {
+    speed += (STIFFNESS * (target - angle) - DAMPING * speed) * step;
+    angle += speed * step;
+  }
+  if (Math.abs(target - angle) < 0.02 && Math.abs(speed) < 0.05) {
+    angle = target;
+    speed = 0;
+  }
+  $('needle').setAttribute('transform', `rotate(${angle.toFixed(2)} ${PIVOT.x} ${PIVOT.y})`);
+}
+
+function draw(time) {
+  frame = null;
+  const seconds = Math.min(0.05, Math.max(0.001, (time - lastFrame) / 1000));
+  lastFrame = time;
+
+  if (tuner.on && time - measuredAt >= MEASURE_MS) measure(time);
+  const note = heard ? noteFor(heard, a4) : null;
+  if (time - writtenAt >= TEXT_MS) {
+    writtenAt = time;
+    write(note);
+  }
+  const target = note ? angleFor(note.cents) : REST;
+  moveNeedle(target, seconds);
+  if (tuner.on || angle !== target) requestDraw();
+}
+
+function requestDraw() {
+  frame ??= requestAnimationFrame(draw);
+}
+
+/* 켜고 끄기 */
+
+let starting = false;
+
+async function toggle() {
+  if (tuner.on || starting) {
+    starting = false;
+    tuner.stop();
+    renderButton();
+    return;
+  }
+  $('tuner-error').hidden = true;
+  starting = true;
+  renderButton();
+  try {
+    await tuner.start();
+  } catch (error) {
+    console.error(error);
+    $('tuner-error').textContent = ERRORS[error.name] ?? '튜너를 켤 수 없습니다. 페이지를 새로고침한 뒤 다시 켜 주세요.';
+    $('tuner-error').hidden = false;
+  }
+}
+
+function renderButton() {
+  $('tuner-toggle').textContent = tuner.on || starting ? '튜너 끄기' : '튜너 켜기';
+}
+
+$('tuner-toggle').addEventListener('click', toggle);
+
+tuner.addEventListener('statechange', () => {
+  starting = false;
+  $('tuner').classList.toggle('on', tuner.on);
+  heard = null;
+  tracker.reset();
+  renderButton();
+  write(null);
+  requestDraw();
+});
+
+// 화면을 벗어나면 마이크를 놓는다. 보이지 않는 동안 계속 듣고 있지 않기 위해서다.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && tuner.on) tuner.stop();
+});
+
+buildDial();
+moveNeedle(REST, 0.001);
+renderButton();
+write(null);

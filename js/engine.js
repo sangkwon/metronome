@@ -102,7 +102,9 @@ export class Metronome extends EventTarget {
   #setup() {
     if (this.#context) return;
     // iOS에서 무음 스위치가 켜져 있어도 소리가 나게 한다.
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    // 튜너가 마이크를 쓰는 중이면 그대로 둔다. 재생 전용으로 바꾸면 마이크가 끊긴다.
+    const session = navigator.audioSession;
+    if (session && session.type !== 'play-and-record') session.type = 'playback';
 
     this.#context = new AudioContext({ latencyHint: 'interactive' });
     this.#output = this.#context.createGain();
