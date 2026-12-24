@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/logo-apple-180.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="assets/bodoni-moda-600.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=c941b8e6">
+  <link rel="stylesheet" href="css/style.css?v=968a508a">
   <script type="importmap">
     {
       "imports": {
@@ -97,48 +97,50 @@
     </div>
 
     <div class="panel">
-      <div class="transport">
-        <button type="button" id="play" class="play">시작</button>
-        <button type="button" id="stop" class="stop" disabled>정지</button>
-      </div>
-      <p class="error" id="error" role="alert" hidden></p>
+      <div class="controls">
+        <div class="transport">
+          <button type="button" id="play" class="play">시작</button>
+          <button type="button" id="stop" class="stop" disabled>정지</button>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
 
-      <section class="readout">
-        <div class="tempo">
-          <label class="caption" for="bpm">
-            <svg class="note" aria-hidden="true" viewBox="0 0 20 28"><use id="note-icon" href="#note-quarter"/></svg>
-            <span id="note-name"></span> <abbr title="분당 박 수">BPM</abbr>
-          </label>
-          <div class="stepper">
-            <button type="button" id="slower" aria-label="1 느리게">−</button>
-            <input id="bpm" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="bpm-range">
-            <button type="button" id="faster" aria-label="1 빠르게">+</button>
+        <section class="readout">
+          <div class="tempo">
+            <label class="caption" for="bpm">
+              <svg class="note" aria-hidden="true" viewBox="0 0 20 28"><use id="note-icon" href="#note-quarter"/></svg>
+              <span id="note-name"></span> <abbr title="분당 박 수">BPM</abbr>
+            </label>
+            <div class="stepper">
+              <button type="button" id="slower" aria-label="1 느리게">−</button>
+              <input id="bpm" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="bpm-range">
+              <button type="button" id="faster" aria-label="1 빠르게">+</button>
+            </div>
           </div>
-        </div>
-        <div class="bars">
-          <span class="caption">지난 마디</span>
-          <output id="bars" aria-live="off">0</output>
-        </div>
-      </section>
+          <div class="bars">
+            <span class="caption">지난 마디</span>
+            <output id="bars" aria-live="off">0</output>
+          </div>
+        </section>
 
-      <div class="tempo-inputs">
-        <input id="bpm-slider" type="range" aria-label="BPM 슬라이더">
-        <select id="mark" aria-label="템포 기호"></select>
-        <button type="button" id="tap" class="tap">
-          <strong>탭</strong> <span id="tap-hint">톡톡 치세요</span>
-        </button>
-        <span id="bpm-range" class="visually-hidden"></span>
+        <div class="tempo-inputs">
+          <input id="bpm-slider" type="range" aria-label="BPM 슬라이더">
+          <select id="mark" aria-label="템포 기호"></select>
+          <button type="button" id="tap" class="tap">
+            <strong>탭</strong> <span id="tap-hint">톡톡 치세요</span>
+          </button>
+          <span id="bpm-range" class="visually-hidden"></span>
+        </div>
+
+        <fieldset class="meters" id="meters">
+          <legend class="caption">박자</legend>
+        </fieldset>
+
+        <label class="volume">
+          <span class="caption">볼륨</span>
+          <input id="volume" type="range" min="0" max="100" step="1">
+          <output id="volume-value" for="volume"></output>
+        </label>
       </div>
-
-      <fieldset class="meters" id="meters">
-        <legend class="caption">박자</legend>
-      </fieldset>
-
-      <label class="volume">
-        <span class="caption">볼륨</span>
-        <input id="volume" type="range" min="0" max="100" step="1">
-        <output id="volume-value" for="volume"></output>
-      </label>
 
       <section class="tuner" id="tuner" aria-labelledby="tuner-title">
         <div class="tuner-head">
