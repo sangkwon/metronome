@@ -10,15 +10,16 @@
   <link rel="apple-touch-icon" href="assets/logo-apple-180.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="assets/bodoni-moda-600.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=b18dd235">
+  <link rel="stylesheet" href="css/style.css?v=3eff93be">
   <script type="importmap">
     {
       "imports": {
         "./js/clicks.js": "./js/clicks.js?v=05fa0c4b",
         "./js/engine.js": "./js/engine.js?v=82417749",
+        "./js/inputs.js": "./js/inputs.js?v=333dde6e",
         "./js/pitch.js": "./js/pitch.js?v=fe023b88",
         "./js/led.js": "./js/led.js?v=5427eb11",
-        "./js/tuner.js": "./js/tuner.js?v=91e0dc10",
+        "./js/tuner.js": "./js/tuner.js?v=605f5d11",
         "./js/tempo.js": "./js/tempo.js?v=d13a85ee"
       }
     }
@@ -148,6 +149,10 @@
           <h2 id="tuner-title">튜너</h2>
           <label class="caption" for="a4">기준음 A4</label>
           <select id="a4"></select>
+        </div>
+        <div class="tuner-source">
+          <label class="caption" for="tuner-input">소리 입력</label>
+          <select id="tuner-input"></select>
         </div>
 
         <svg class="dial" viewBox="0 0 400 280" aria-hidden="true">
